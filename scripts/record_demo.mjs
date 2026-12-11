@@ -153,7 +153,8 @@ async function main() {
   const { server, url } = await startStaticServer(ROOT_DIR);
   console.log(`[record] Serving NOCTURNE at ${url}`);
 
-  const chromePath = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+  const chromePath =
+    process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
   const browser = await chromium.launch({
     executablePath: chromePath,
     headless: true,

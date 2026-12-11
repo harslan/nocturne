@@ -1,8 +1,10 @@
 node_modules/
+.env*
 .DS_Store
 .vercel/
 assets/qa_alignment.png
 assets/hero_dusk.png
 assets/emission.png
 assets/card_*.png
-nocturne-launch-demo.mp4
+*.mp4
+nocturne-4k.png

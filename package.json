@@ -1,15 +1,14 @@
 {
   "name": "nocturne",
   "version": "1.0.0",
-  "main": "index.js",
-  "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
-  },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "description": "",
+  "description": "An interactive 4K bioluminescent painting built with vanilla WebGL2, Web Audio, and Nano Banana 3 perception maps.",
   "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "generate": "node scripts/generate_assets.mjs",
+    "optimize": "node scripts/optimize_assets.mjs",
+    "record": "node scripts/record_demo.mjs"
+  },
   "dependencies": {
     "@google/genai": "^3.9.0",
     "sharp": "^0.35.6"
