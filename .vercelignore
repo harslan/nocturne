@@ -1,0 +1,9 @@
+node_modules
+.git
+.DS_Store
+scripts
+nocturne-launch-demo.mp4
+assets/qa_alignment.png
+assets/hero_dusk.png
+assets/emission.png
+assets/card_*.png

@@ -1,0 +1,106 @@
+{
+  "specimens": [
+    {
+      "id": 1,
+      "u": 0.2454,
+      "v": 0.841,
+      "radius": 0.1033,
+      "color": [
+        0.1,
+        0.92,
+        1
+      ],
+      "name": "Glass-Jellyfish",
+      "latinName": "Aurelia vitrea",
+      "note": "A translucent tidal drifter whose bell hums with electric cyan currents whenever the moon pulls the shallows still.",
+      "card": "assets/card_1.webp",
+      "maskColor": "#FF0000",
+      "pixelCount": 58141
+    },
+    {
+      "id": 2,
+      "u": 0.1641,
+      "v": 0.1992,
+      "radius": 0.1178,
+      "color": [
+        1,
+        0.72,
+        0.16
+      ],
+      "name": "Curled Lantern-Fern",
+      "latinName": "Pteris lucerna",
+      "note": "Tightly coiled fiddleheads that store twilight warmth in amber spore-beads along the damp archways.",
+      "card": "assets/card_2.webp",
+      "maskColor": "#00FF00",
+      "pixelCount": 42742
+    },
+    {
+      "id": 3,
+      "u": 0.3952,
+      "v": 0.6188,
+      "radius": 0.1163,
+      "color": [
+        0.82,
+        0.2,
+        1
+      ],
+      "name": "Crystalline Coral-Spire",
+      "latinName": "Corallium prismatica",
+      "note": "Faceted mineral branches that refract deep-dusk silence into pulsing veins of ultraviolet-magenta light.",
+      "card": "assets/card_3.webp",
+      "maskColor": "#0000FF",
+      "pixelCount": 56650
+    },
+    {
+      "id": 4,
+      "u": 0.6532,
+      "v": 0.1884,
+      "radius": 0.1796,
+      "color": [
+        0.16,
+        0.96,
+        0.62
+      ],
+      "name": "Hanging Dew-Orchid",
+      "latinName": "Orchis rorida",
+      "note": "Pendulous petals that condense sea mist into seafoam-emerald droplets poised to fall like slow stars.",
+      "card": "assets/card_4.webp",
+      "maskColor": "#FFFF00",
+      "pixelCount": 67038
+    },
+    {
+      "id": 5,
+      "u": 0.805,
+      "v": 0.7517,
+      "radius": 0.086,
+      "color": [
+        1,
+        0.4,
+        0.2
+      ],
+      "name": "Spiral Nautilus-Anemone",
+      "latinName": "Actinia nautiloides",
+      "note": "A whorled tide-clinger radiating coral-orange embers from its chambered stone-hugging crown.",
+      "card": "assets/card_5.webp",
+      "maskColor": "#FF00FF",
+      "pixelCount": 78166
+    },
+    {
+      "id": 6,
+      "u": 0.5827,
+      "v": 0.4828,
+      "radius": 0.0293,
+      "color": [
+        0.65,
+        0.95,
+        1
+      ],
+      "name": "Floating Spore-Lotus",
+      "latinName": "Nelumbo nebula",
+      "note": "A weightless drift-bloom hovering in the cave mist, exhaling pale glacial-aqua luminescence across the hush.",
+      "card": "assets/card_6.webp",
+      "maskColor": "#00FFFF",
+      "pixelCount": 8834
+    }
+  ]
+}
