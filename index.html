@@ -1025,9 +1025,10 @@
       pointer-events: none;
     }
 
-    /* Hide all non-photo status banners in Photo Mode and during Clean Auto-Sweep */
+    /* Hide all non-photo status banners in Photo Mode and hide top HUD + banners during Clean Auto-Sweep */
     body.mode-photo #status-pill:not(.photo-toast),
-    body.is-auto-sweep-global #status-pill {
+    body.is-auto-sweep-global #status-pill,
+    body.is-auto-sweep-global #hud {
       opacity: 0 !important;
       pointer-events: none !important;
     }
@@ -1164,14 +1165,14 @@
       position: fixed;
       inset: 0;
       z-index: 60;
-      background: #ffffff;
+      background: #e8f4ff;
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.32s ease-out;
+      transition: opacity 0.22s ease-out;
     }
 
     #shutter-flash.flash {
-      opacity: 0.68;
+      opacity: 0.15;
       transition: none;
     }
 
