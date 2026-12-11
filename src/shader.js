@@ -408,34 +408,51 @@ void main() {
 
   vec3 baseLinear = pow(max(hero, vec3(0.0)), vec3(1.35));
 
-  // Rich twilight -> deep velvety bioluminescent midnight grade
-  vec3 duskTint = vec3(1.0, 1.0, 1.0);
-  vec3 midnightTint = vec3(0.17, 0.25, 0.45);
-  vec3 ambientGrade = mix(duskTint, midnightTint, uNight);
+  // Separate open twilight sky / far horizon (depth < 0.14) from solid basalt grotto
+  float skyMask = smoothstep(0.16, 0.02, depth);
 
-  float shadowLift = mix(1.0, 0.68 + 0.38 * (1.0 - depth), uNight);
-  vec3 col = baseLinear * ambientGrade * shadowLift;
+  // Smooth Dusk (0.0) -> Deep Velvety Starlit Midnight (#050814) at 1.0
+  // Darkens ambient sky, basalt arches, and mist cleanly so bioluminescence & stars pop vividly
+  vec3 midnightRockTint = vec3(0.11, 0.17, 0.34);
+  vec3 midnightSkyTint = vec3(0.032, 0.052, 0.145);
+  vec3 nightTargetTint = mix(midnightRockTint, midnightSkyTint, skyMask);
+  float nightDarken = mix(1.0, mix(0.28, 0.10, skyMask), uNight);
 
-  // Volumetric sea-arch mist & faint nocturnal starlight in far cave opening (depth < 0.22)
-  float farOpening = smoothstep(0.25, 0.02, depth);
+  vec3 col = mix(baseLinear, baseLinear * nightTargetTint, uNight * 0.94) * nightDarken;
+  // Subtle velvety #050814 midnight ambient floor so shadows stay rich, never dead flat black
+  col += vec3(0.006, 0.011, 0.030) * uNight * (0.45 + 0.55 * skyMask);
+
+  // Volumetric sea-arch mist (subtly darkens into nocturnal haze as night deepens, never brightens sky!)
+  float farOpening = smoothstep(0.24, 0.02, depth);
   float mistLayer1 = fbm(pomUv * vec2(4.2, 2.8) + vec2(uTime * 0.028, -uTime * 0.008));
   float mistLayer2 = fbm(pomUv * vec2(7.5, 4.6) - vec2(uTime * 0.019, uTime * 0.006));
-  float mistMask = smoothstep(0.32, 0.78, mistLayer1 * 0.65 + mistLayer2 * 0.35);
-  // Subtle drifting mist wisps around the far arch & horizon
-  float archHorizon = smoothstep(0.14, 0.52, pomUv.y) * smoothstep(0.66, 0.42, pomUv.y);
-  vec3 mistColor = mix(vec3(0.14, 0.22, 0.34), vec3(0.09, 0.20, 0.34), uNight);
-  col += mistColor * mistMask * farOpening * (0.20 + 0.34 * archHorizon);
+  float mistMask = smoothstep(0.36, 0.80, mistLayer1 * 0.65 + mistLayer2 * 0.35);
+  float archHorizon = smoothstep(0.22, 0.52, pomUv.y) * smoothstep(0.64, 0.44, pomUv.y);
+  vec3 mistColor = mix(vec3(0.09, 0.14, 0.22), vec3(0.014, 0.028, 0.062), uNight);
+  col += mistColor * mistMask * farOpening * (0.10 + 0.18 * archHorizon) * (1.0 - 0.50 * uNight);
 
-  // Delicate stars appearing in the upper cave sky opening as night deepens
-  if (uNight > 0.08 && depth < 0.06 && pomUv.y < 0.42) {
-    vec2 starGrid = floor(pomUv * vec2(260.0, 146.0));
-    float starSeed = hash21(starGrid);
-    if (starSeed > 0.992) {
-      vec2 starFrac = fract(pomUv * vec2(260.0, 146.0)) - 0.5;
-      float starCore = exp(-dot(starFrac, starFrac) * 42.0);
-      float twinkle = 0.55 + 0.45 * sin(uTime * (1.8 + fract(starSeed * 91.0) * 3.0) + starSeed * 60.0);
-      float skyFade = smoothstep(0.06, 0.01, depth) * smoothstep(0.42, 0.14, pomUv.y);
-      col += vec3(0.75, 0.88, 1.0) * starCore * twinkle * skyFade * uNight * 0.95;
+  // Crisp twinkling starfield emerging in the dark velvet sky opening as night deepens
+  if (uNight > 0.12 && depth < 0.08 && pomUv.y < 0.46) {
+    float skyFade = smoothstep(0.08, 0.01, depth) * smoothstep(0.46, 0.10, pomUv.y);
+    float starVis = smoothstep(0.12, 0.90, uNight) * skyFade;
+    // Primary bright stars
+    vec2 g1 = pomUv * vec2(230.0, 130.0);
+    float s1 = hash21(floor(g1));
+    if (s1 > 0.990) {
+      vec2 f1 = fract(g1) - 0.5;
+      float core1 = exp(-dot(f1, f1) * 44.0);
+      float tw1 = 0.55 + 0.45 * sin(uTime * (1.8 + fract(s1 * 91.0) * 3.2) + s1 * 60.0);
+      vec3 starCol = mix(vec3(0.76, 0.88, 1.0), vec3(1.0, 0.95, 0.86), fract(s1 * 37.0));
+      col += starCol * core1 * tw1 * starVis * 1.35;
+    }
+    // Fine background dust stars
+    vec2 g2 = pomUv * vec2(420.0, 236.0);
+    float s2 = hash21(floor(g2) + vec2(41.0, 19.0));
+    if (s2 > 0.994) {
+      vec2 f2 = fract(g2) - 0.5;
+      float core2 = exp(-dot(f2, f2) * 58.0);
+      float tw2 = 0.6 + 0.4 * sin(uTime * (2.4 + fract(s2 * 73.0) * 2.8) + s2 * 42.0);
+      col += vec3(0.72, 0.86, 1.0) * core2 * tw2 * starVis * 0.82;
     }
   }
 
@@ -445,6 +462,7 @@ void main() {
   vec3 waterReflections = vec3(0.0);
   float causticVal = waterMask > 0.02 ? waterCaustic(pomUv + ripple * 2.5, uTime) : 0.0;
   float totalAwake = 0.0;
+  float solidMask = 1.0 - skyMask * 0.94;
 
   for (int i = 0; i < 6; i++) {
     float w = uWake[i];
@@ -470,23 +488,24 @@ void main() {
     float dist = length(Lvec);
     vec3 L = Lvec / max(dist, 0.001);
 
-    float atten = 1.0 / (1.0 + dist * dist * 4.6 + dist * 1.25);
-    float depthCoherence = mix(0.42, 1.0, exp(-abs(depth - lightDepth) * 2.5));
-    atten *= depthCoherence;
+    float atten = 1.0 / (1.0 + dist * dist * 5.8 + dist * 1.55);
+    float depthCoherence = mix(0.10, 1.0, exp(-abs(depth - lightDepth) * 3.1));
+    atten *= depthCoherence * solidMask;
 
-    float ndotl = clamp(dot(N, L) * 0.74 + 0.26, 0.0, 1.0);
+    float ndotl = clamp(dot(N, L) * 0.78 + 0.22, 0.0, 1.0);
     vec3 H = normalize(L + V);
-    float specPower = mix(26.0, 74.0, waterMask);
-    float spec = pow(max(dot(N, H), 0.0), specPower) * mix(0.42, 1.05, waterMask);
+    float specPower = mix(28.0, 76.0, waterMask);
+    float spec = pow(max(dot(N, H), 0.0), specPower) * mix(0.50, 1.08, waterMask);
 
-    vec3 bounce = lightCol * (baseLinear * 1.42 + vec3(0.075)) * ndotl * 0.96;
-    vec3 glint = lightCol * spec * (0.46 + 0.38 * uNight);
-    dynamicLight += (bounce + glint) * atten * w * breath * (0.88 + 0.48 * uNight);
+    // Rich normal-mapped wet basalt bounce + crisp colored rim glints
+    vec3 bounce = lightCol * (baseLinear * 1.35 + vec3(0.055)) * ndotl * 0.94;
+    vec3 glint = lightCol * spec * (0.48 + 0.45 * uNight);
+    dynamicLight += (bounce + glint) * atten * w * breath * (0.86 + 0.34 * uNight);
 
-    // Subtle colored mist scatter around far glowing specimens (Spore-Lotus & Orchids)
+    // Localized colored mist aura tightly hugging far glowing specimens (never washes out the sky)
     if (farOpening > 0.05) {
-      float mistScatter = exp(-dist * 3.6) * mistMask * farOpening;
-      dynamicLight += lightCol * mistScatter * w * breath * 0.24;
+      float mistScatter = exp(-dist * 6.5) * mistMask * farOpening;
+      dynamicLight += lightCol * mistScatter * w * breath * 0.18;
     }
 
     // Animated shimmering reflection ribbons & bioluminescent caustics across water
@@ -549,17 +568,17 @@ void main() {
     dynamicLight += prism * (hDiff * 0.42 + hSpec * 0.95) * band * hFade * 1.15;
   }
 
-  // Subtle interactive cursor lantern sheen across wet basalt
+  // Subtle interactive cursor lantern sheen across wet basalt (never illuminates open sky)
   if (uIntroProgress > 0.1) {
     vec2 pd = (uPointerSceneUv - pomUv) * vec2(ASPECT, 1.0);
     float pDist = length(pd);
     vec3 pL = normalize(vec3(pd.x, -pd.y, 0.24));
     vec3 pH = normalize(pL + V);
-    float pAtten = exp(-pDist * 4.5);
+    float pAtten = exp(-pDist * 4.5) * solidMask;
     float pDiff = max(dot(N, pL), 0.0);
     float pSpec = pow(max(dot(N, pH), 0.0), 36.0);
     vec3 lanternTint = mix(vec3(0.56, 0.80, 1.0), vec3(0.44, 0.88, 0.98), uNight);
-    dynamicLight += lanternTint * (baseLinear * pDiff * 0.24 + pSpec * 0.18) * pAtten * uIntroProgress;
+    dynamicLight += lanternTint * (baseLinear * pDiff * 0.22 + pSpec * 0.18) * pAtten * uIntroProgress;
   }
 
   col += dynamicLight;

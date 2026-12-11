@@ -71,13 +71,13 @@ function lerp(a, b, t) {
   return a + (b - a) * t;
 }
 
-// Kinetic 16-second cursor choreography (exact 1920x1080 coordinates)
+// Kinetic 16-second cursor choreography (exact 1920x1080 coordinates at 1.12 explore zoom)
 function computePointerAt(sec, targets) {
   const { enter, nightStart, nightEnd, save } = targets;
 
-  // 0:01.45 - 0:02.60: smooth wide figure-eight parallax sweep across the grotto!
-  if (sec >= 1.45 && sec <= 2.60) {
-    const u = (sec - 1.45) / (2.60 - 1.45);
+  // 0:01.40 - 0:02.58: smooth wide figure-eight parallax sweep across the grotto!
+  if (sec >= 1.40 && sec <= 2.58) {
+    const u = (sec - 1.40) / (2.58 - 1.40);
     const blendIn = easeInOutCubic(Math.min(1, u / 0.22));
     const blendOut = easeInOutCubic(Math.min(1, (1 - u) / 0.22));
     const theta = u * Math.PI * 2;
@@ -93,41 +93,41 @@ function computePointerAt(sec, targets) {
   }
 
   const segs = [
-    // 0:00.0 - 0:00.70: hold cleanly on 4K Title Screen
-    [0.00, 0.70, 520, 865, 505, 860],
-    // 0:00.70 - 0:01.18: glide onto "Step into the picture" (clicked at 1.24s)
-    [0.70, 1.18, 505, 860, enter.x, enter.y],
-    [1.18, 1.45, enter.x, enter.y, enter.x, enter.y],
-    // (1.45 - 2.60 handled by smooth figure-eight sweep above!)
-    // 0:02.60 - 0:02.72: click ripple 1 at (1070, 785) at 2.65s
-    [2.60, 2.72, 1070, 785, 1070, 785],
-    // 0:02.72 - 0:03.00: glide to ripple 2 at (855, 865) (clicked at 3.04s)
-    [2.72, 3.00, 1070, 785, 855, 865],
-    [3.00, 3.10, 855, 865, 855, 865],
-    // 0:03.10 - 0:03.32: glide onto Specimen 3 (Coral-Spire, violet) -> hold 3.35..4.34 (0.99s)
-    [3.10, 3.32, 855, 865, 745, 677],
-    [3.32, 4.38, 745, 677, 745, 677],
-    // 0:04.38 - 0:04.62: glide onto Specimen 1 (Glass-Jellyfish, cyan) -> hold 4.65..5.64 (0.99s)
-    [4.38, 4.62, 745, 677, 437, 934],
-    [4.62, 5.68, 437, 934, 437, 934],
-    // 0:05.68 - 0:05.98: glide onto Specimen 5 (Nautilus-Anemone, coral-orange) -> hold 6.01..7.00 (0.99s)
-    [5.68, 5.98, 437, 934, 1587, 831],
-    [5.98, 7.04, 1587, 831, 1587, 831],
-    // 0:07.04 - 0:07.34: glide onto Specimen 4 (Hanging Dew-Orchids, emerald) -> hold 7.37..8.36 (0.99s)
-    [7.04, 7.34, 1587, 831, 1275, 180],
-    [7.34, 8.42, 1275, 180, 1275, 180],
-    // 0:08.42 - 0:09.20: chain-awaken remaining amber Lantern-Ferns + aqua Spore-Lotus (6/6 Harmonious Pulse!)
-    [8.42, 9.20, 1275, 180, 960, 500],
+    // 0:00.0 - 0:00.65: hold cleanly on 4K Title Screen
+    [0.00, 0.65, 520, 865, 505, 860],
+    // 0:00.65 - 0:01.14: glide onto "Step into the picture" (clicked at 1.18s)
+    [0.65, 1.14, 505, 860, enter.x, enter.y],
+    [1.14, 1.40, enter.x, enter.y, enter.x, enter.y],
+    // (1.40 - 2.58 handled by smooth figure-eight sweep above!)
+    // 0:02.58 - 0:02.70: click ripple 1 at (1070, 785) at 2.64s
+    [2.58, 2.70, 1070, 785, 1070, 785],
+    // 0:02.70 - 0:02.98: glide to ripple 2 at (855, 865) (clicked at 3.02s)
+    [2.70, 2.98, 1070, 785, 855, 865],
+    [2.98, 3.06, 855, 865, 855, 865],
+    // 0:03.06 - 0:03.26: glide onto Specimen 3 (Coral-Spire, violet) -> hold 3.28..4.26
+    [3.06, 3.26, 855, 865, 735, 684],
+    [3.26, 4.28, 735, 684, 735, 684],
+    // 0:04.28 - 0:04.50: glide onto Specimen 1 (Glass-Jellyfish, cyan) -> hold 4.52..5.50
+    [4.28, 4.50, 735, 684, 413, 952],
+    [4.50, 5.52, 413, 952, 413, 952],
+    // 0:05.52 - 0:05.78: glide onto Specimen 5 (Nautilus-Anemone, coral-orange) -> hold 5.80..6.78
+    [5.52, 5.78, 413, 952, 1616, 844],
+    [5.78, 6.80, 1616, 844, 1616, 844],
+    // 0:06.80 - 0:07.04: glide onto Specimen 4 (Hanging Dew-Orchids, emerald) -> hold 7.06..8.04
+    [6.80, 7.04, 1616, 844, 1289, 163],
+    [7.04, 8.06, 1289, 163, 1289, 163],
+    // 0:08.06 - 0:09.20: 6/6 Chain-Awakening Finale (Lantern-Ferns amber + Spore-Lotus aqua) + clean toast fadeout
+    [8.06, 9.20, 1289, 163, 960, 500],
     // 0:09.20 - 0:13.00: subtle parallax drift during Clean Auto-Sweep (Hero -> Depth -> Normal -> 4K Emission -> Live)
     [9.20, 11.10, 960, 500, 1080, 460],
     [11.10, 13.00, 1080, 460, 900, 520],
-    // 0:13.00 - 0:13.42: Photo Mode opens at 13.02s (0% Dusk) -> glide to 0% Dusk-to-Night thumb
-    [13.00, 13.42, 900, 520, nightStart.x, nightStart.y],
-    // 0:13.42 - 0:14.78: live drag Dusk to Night smoothly 0% -> 95% (twilight -> glowing starlit midnight!)
-    [13.42, 14.78, nightStart.x, nightStart.y, nightEnd.x, nightEnd.y],
-    // 0:14.78 - 0:15.16: glide onto Save 4K Photo button (clicked at 15.20s)
-    [14.78, 15.16, nightEnd.x, nightEnd.y, save.x, save.y],
-    [15.16, 16.20, save.x, save.y, save.x, save.y],
+    // 0:13.00 - 0:13.38: Photo Mode opens at 13.02s (0% Dusk, all banners hidden) -> glide to 0% thumb
+    [13.00, 13.38, 900, 520, nightStart.x, nightStart.y],
+    // 0:13.38 - 0:14.88: live drag Dusk to Night smoothly 0% -> 95% (velvety starlit midnight!)
+    [13.38, 14.88, nightStart.x, nightStart.y, nightEnd.x, nightEnd.y],
+    // 0:14.88 - 0:15.20: glide onto Save 4K Photo button (clicked at 15.24s)
+    [14.88, 15.20, nightEnd.x, nightEnd.y, save.x, save.y],
+    [15.20, 16.20, save.x, save.y, save.x, save.y],
   ];
 
   for (const [t0, t1, x0, y0, x1, y1] of segs) {
@@ -374,75 +374,78 @@ async function main() {
     const cdp = await context.newCDPSession(page);
 
     const actions = new Map([
-      // 0:01.24 Click "Step into the picture" -> deep 1.6s 2.5D push-in + delayed HUD
-      [Math.round(1.24 * FPS), async () => {
+      // 0:01.18 Click "Step into the picture" -> smooth continuous 1.8s 1.00->1.12 push-in + 1.2s delayed HUD
+      [Math.round(1.18 * FPS), async () => {
         await page.mouse.click(targets.enter.x, targets.enter.y);
-        console.log('[record] 01.24s Clicked "Step into the picture"');
+        console.log('[record] 01.18s Clicked "Step into the picture"');
       }],
-      // 0:02.65 & 0:03.04 Overlapping mirror pool ripples
-      [Math.round(2.65 * FPS), async () => {
+      // 0:02.64 & 0:03.02 Overlapping mirror pool ripples
+      [Math.round(2.64 * FPS), async () => {
         await page.mouse.click(1070, 785);
-        console.log('[record] 02.65s Mirror pool ripple 1');
+        console.log('[record] 02.64s Mirror pool ripple 1');
       }],
-      [Math.round(3.04 * FPS), async () => {
+      [Math.round(3.02 * FPS), async () => {
         await page.mouse.click(855, 865);
-        console.log('[record] 03.04s Mirror pool ripple 2');
+        console.log('[record] 03.02s Mirror pool ripple 2');
       }],
-      // 0:03.35 - 0:04.34 Wake Specimen 3 (Coral-Spire, violet)
-      [Math.round(3.35 * FPS), async () => {
+      // 0:03.28 - 0:04.26 Wake Specimen 3 (Coral-Spire, violet)
+      [Math.round(3.28 * FPS), async () => {
         await page.mouse.down();
-        console.log('[record] 03.35s Hold Specimen 3 (Coral-Spire)');
+        console.log('[record] 03.28s Hold Specimen 3 (Coral-Spire)');
       }],
-      [Math.round(4.36 * FPS), async () => {
+      [Math.round(4.26 * FPS), async () => {
         await page.mouse.up();
-        console.log('[record] 04.36s Awakened Specimen 3 (Violet)');
+        console.log('[record] 04.26s Awakened Specimen 3 (Violet)');
       }],
-      // 0:04.65 - 0:05.64 Wake Specimen 1 (Glass-Jellyfish, cyan)
-      [Math.round(4.65 * FPS), async () => {
+      // 0:04.52 - 0:05.50 Wake Specimen 1 (Glass-Jellyfish, cyan)
+      [Math.round(4.52 * FPS), async () => {
         await page.mouse.down();
-        console.log('[record] 04.65s Hold Specimen 1 (Glass-Jellyfish)');
+        console.log('[record] 04.52s Hold Specimen 1 (Glass-Jellyfish)');
       }],
-      [Math.round(5.66 * FPS), async () => {
+      [Math.round(5.50 * FPS), async () => {
         await page.mouse.up();
-        console.log('[record] 05.66s Awakened Specimen 1 (Cyan)');
+        console.log('[record] 05.50s Awakened Specimen 1 (Cyan)');
       }],
-      // 0:06.01 - 0:07.00 Wake Specimen 5 (Nautilus-Anemone, coral-orange)
-      [Math.round(6.01 * FPS), async () => {
+      // 0:05.80 - 0:06.78 Wake Specimen 5 (Nautilus-Anemone, coral-orange)
+      [Math.round(5.80 * FPS), async () => {
         await page.mouse.down();
-        console.log('[record] 06.01s Hold Specimen 5 (Nautilus-Anemone)');
+        console.log('[record] 05.80s Hold Specimen 5 (Nautilus-Anemone)');
       }],
-      [Math.round(7.02 * FPS), async () => {
+      [Math.round(6.78 * FPS), async () => {
         await page.mouse.up();
-        console.log('[record] 07.02s Awakened Specimen 5 (Coral-Orange)');
+        console.log('[record] 06.78s Awakened Specimen 5 (Coral-Orange)');
       }],
-      // 0:07.37 - 0:08.36 Wake Specimen 4 (Hanging Dew-Orchids, emerald)
-      [Math.round(7.37 * FPS), async () => {
+      // 0:07.06 - 0:08.04 Wake Specimen 4 (Hanging Dew-Orchids, emerald)
+      [Math.round(7.06 * FPS), async () => {
         await page.mouse.down();
-        console.log('[record] 07.37s Hold Specimen 4 (Dew-Orchids)');
+        console.log('[record] 07.06s Hold Specimen 4 (Dew-Orchids)');
       }],
-      [Math.round(8.38 * FPS), async () => {
+      [Math.round(8.04 * FPS), async () => {
         await page.mouse.up();
-        console.log('[record] 08.38s Awakened Specimen 4 (Emerald)');
-      }],
-      // 0:08.46 Chain-Awakening Finale ('6'): Lantern-Ferns (amber) + Spore-Lotus (aqua) + 6/6 Harmonious Pulse!
-      [Math.round(8.46 * FPS), async () => {
+        // Immediately chain-awaken remaining amber Lantern-Ferns + aqua Spore-Lotus -> 6/6 Harmonious Pulse at 0:08.0!
         await page.keyboard.press('6');
-        console.log('[record] 08.46s Triggered 6/6 Chain-Awakening Harmonious Pulse');
+        console.log('[record] 08.04s Awakened Dew-Orchids + triggered 6/6 Chain-Awakening Finale (Amber + Aqua)');
       }],
-      // 0:09.20 Clean Pass Inspector Wipe (Tab + Space -> dock hidden, lingers on Depth, Normal, 4K Emission)
+      // 0:08.75 Fade discovery toast out cleanly before Pass Inspector starts at 0:09.2
+      [Math.round(8.75 * FPS), async () => {
+        await page.evaluate(() => {
+          document.getElementById('discovery-toast')?.classList.remove('visible');
+        });
+      }],
+      // 0:09.20 Clean Pass Inspector Wipe (Tab + Space -> zero dock, zero toast, lingers ~0.85s per pass)
       [Math.round(9.20 * FPS), async () => {
         await page.keyboard.press('Tab');
         await page.keyboard.press('Space');
         await page.evaluate(() => window.__setCursorVisible(false));
         console.log('[record] 09.20s Started Clean Auto-Sweep (Hero -> Depth -> Normal -> 4K Emission)');
       }],
-      // 0:12.96 Exit Pass Inspector back to Live WebGL2
-      [Math.round(12.96 * FPS), async () => {
+      // 0:12.95 Exit Pass Inspector cleanly back to Live WebGL2
+      [Math.round(12.95 * FPS), async () => {
         await page.keyboard.press('Tab');
         await page.evaluate(() => window.__setCursorVisible(true));
-        console.log('[record] 12.96s Returned cleanly to Live WebGL2');
+        console.log('[record] 12.95s Returned cleanly to Live WebGL2');
       }],
-      // 0:13.02 Enter Photo Mode starting cleanly at 0% Dusk so viewer sees full 0% -> 95% Midnight shift live!
+      // 0:13.02 Enter Photo Mode (all top banners hidden!) starting cleanly at 0% Dusk
       [Math.round(13.02 * FPS), async () => {
         await page.keyboard.press('p');
         await page.evaluate(() => {
@@ -450,22 +453,22 @@ async function main() {
           slider.value = '0';
           slider.dispatchEvent(new Event('input', { bubbles: true }));
         });
-        console.log('[record] 13.02s Entered Photo Mode (initialized at 0% Dusk)');
+        console.log('[record] 13.02s Entered Photo Mode (0% Dusk, zero top banners)');
       }],
-      // 0:13.43 -> 0:14.78 Drag Dusk to Night slider live from 0% -> 95%
-      [Math.round(13.43 * FPS), async () => {
+      // 0:13.39 -> 0:14.88 Live drag Dusk to Night smoothly 0% -> 95% (velvety starlit midnight!)
+      [Math.round(13.39 * FPS), async () => {
         await page.mouse.down();
       }],
-      [Math.round(14.78 * FPS), async () => {
+      [Math.round(14.88 * FPS), async () => {
         await page.mouse.up();
-        console.log('[record] 14.78s Live Dusk 0% -> 95% Midnight transformation complete');
+        console.log('[record] 14.88s Live Dusk 0% -> 95% Starlit Midnight transformation complete');
       }],
-      // 0:15.20 Click Save 4K Photo
-      [Math.round(15.20 * FPS), async () => {
+      // 0:15.24 Click Save 4K Photo
+      [Math.round(15.24 * FPS), async () => {
         const dl = page.waitForEvent('download', { timeout: 10000 }).catch(() => null);
         await page.mouse.click(targets.save.x, targets.save.y);
         await dl;
-        console.log('[record] 15.20s Clicked Save 4K Photo (3840x2160 rendered)');
+        console.log('[record] 15.24s Clicked Save 4K Photo (3840x2160 rendered)');
       }],
     ]);
 

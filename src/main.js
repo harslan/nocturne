@@ -12,10 +12,10 @@ const RETICLE_CIRCUMFERENCE = 2 * Math.PI * 44;
 
 // Choreographed Auto-Sweep plan: 4K Hero -> Depth Map -> Normal Map -> 4K Emission -> returns cleanly to Live WebGL2
 const SWEEP_PLAN = [
-  { pass: 1, dur: 0.62 }, // 4K Hero Plate
-  { pass: 2, dur: 1.02 }, // Depth Map (~0.8s readable linger)
-  { pass: 3, dur: 1.05 }, // Normal Map (~0.8s readable linger)
-  { pass: 5, dur: 1.05 }, // 4K Emission (~0.8s readable linger)
+  { pass: 1, dur: 0.46 }, // 4K Hero Plate intro wipe
+  { pass: 2, dur: 1.08 }, // Depth Map (~0.85s readable linger)
+  { pass: 3, dur: 1.08 }, // Normal Map (~0.85s readable linger)
+  { pass: 5, dur: 1.10 }, // 4K Emission (~0.85s readable linger)
 ];
 
 const LOCATION_WHISPERS = [
@@ -108,9 +108,10 @@ const state = {
   enterElapsed: 0,
 
   // Camera & parallax
-  zoom: 1.03,
+  zoom: 1.00,
   panX: 0,
   panY: 0,
+  exploreElapsed: 0,
   photoPanX: 0,
   photoPanY: 0,
   draggingPhotoPan: false,
@@ -184,13 +185,19 @@ function rgbCss(c, alpha = 1) {
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
-function showStatusPill(message, durationMs = 2800) {
+function showStatusPill(message, durationMs = 2800, { isPhotoToast = false } = {}) {
   dom.statusPill.textContent = message;
+  dom.statusPill.classList.toggle('photo-toast', isPhotoToast);
   dom.statusPill.classList.add('visible');
   clearTimeout(statusTimer);
   statusTimer = setTimeout(() => {
-    dom.statusPill.classList.remove('visible');
+    dom.statusPill.classList.remove('visible', 'photo-toast');
   }, durationMs);
+}
+
+function hideStatusPill() {
+  clearTimeout(statusTimer);
+  dom.statusPill.classList.remove('visible', 'photo-toast');
 }
 
 function setBodyMode(mode) {
@@ -346,7 +353,7 @@ function showDiscoveryToast(specimen, count) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => {
     dom.toast.classList.remove('visible');
-  }, 7500);
+  }, 4200);
 
   if (count === 6) {
     triggerChainFinale();
@@ -360,8 +367,10 @@ function triggerChainFinale() {
   setTimeout(() => spawnWaterRipple(0.50, 0.70, 0.95), 420);
   setTimeout(() => spawnWaterRipple(0.68, 0.76, 0.90), 740);
   setTimeout(() => {
-    showStatusPill('Nocturne Complete — 6 / 6 Harmonious Pulse · Press P for 4K Photo Mode', 5200);
-  }, 1200);
+    if (state.mode === 'explore' && !state.inspectActive) {
+      showStatusPill('Nocturne Complete — 6 / 6 Harmonious Pulse · Press P for 4K Photo Mode', 3600);
+    }
+  }, 1100);
 }
 
 function awakenAllHarmoniously() {
@@ -458,6 +467,7 @@ function setInspectActive(active) {
   if (active) {
     cancelScan();
     dom.toast.classList.remove('visible');
+    hideStatusPill();
     if (state.inspectPass === 0) {
       state.inspectPass = state.lastNonLivePass || 2;
     }
@@ -481,8 +491,10 @@ function setInspectPass(passId) {
 
 function updatePassInspectorUI() {
   const mode = PASS_MODES[state.inspectPass] || PASS_MODES[0];
+  const cleanSweep = state.inspectActive && state.autoSweep;
   dom.passInspector.classList.toggle('active', state.inspectActive);
-  dom.passInspector.classList.toggle('is-auto-sweep', state.inspectActive && state.autoSweep);
+  dom.passInspector.classList.toggle('is-auto-sweep', cleanSweep);
+  dom.body.classList.toggle('is-auto-sweep-global', cleanSweep);
   dom.btnPasses.classList.toggle('active', state.inspectActive);
 
   if (state.inspectPass === 0) {
@@ -525,6 +537,9 @@ function enterPhotoMode() {
   if (state.mode === 'journal') closeJournal();
   if (state.inspectActive) setInspectActive(false);
   cancelScan();
+  dom.toast.classList.remove('visible');
+  hideStatusPill();
+  dom.body.classList.remove('photo-ui-hidden');
 
   state.photoLensMm = 35;
   state.photoNightOverride = state.night;
@@ -543,6 +558,7 @@ function enterPhotoMode() {
 function exitPhotoMode() {
   if (state.mode !== 'photo') return;
   state.draggingPhotoPan = false;
+  dom.body.classList.remove('photo-ui-hidden');
   setBodyMode('explore');
 }
 
@@ -577,10 +593,10 @@ async function save4KPhoto() {
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 4000);
-    showStatusPill('Saved nocturne-4k.png · 3840×2160', 3400);
+    showStatusPill('Saved nocturne-4k.png · 3840×2160', 3400, { isPhotoToast: true });
   } catch (err) {
     console.error('4K export error:', err);
-    showStatusPill('Unable to export 4K image in this browser.', 3500);
+    showStatusPill('Unable to export 4K image in this browser.', 3500, { isPhotoToast: true });
   } finally {
     state.saving4k = false;
     dom.btnSave4k.disabled = false;
@@ -881,6 +897,12 @@ window.addEventListener('keydown', (e) => {
     return;
   }
 
+  // Toggle clean borderless Photo Mode UI on 'H'
+  if (key === 'h' && state.mode === 'photo') {
+    dom.body.classList.toggle('photo-ui-hidden');
+    return;
+  }
+
   if (key === 'e' && state.mode === 'explore' && !state.inspectActive) {
     state.keyEDown = true;
     return;
@@ -928,8 +950,8 @@ function tick(now) {
   lastTs = now;
   state.time += dt;
 
-  // 1. Dramatic "Step into the picture" 1.6s Push-In + Delayed HUD + Focus Lean + Photo Framing
-  let targetZoom = 1.07;
+  // 1. Smooth Continuous 1.8s "Step into the picture" Push-In (1.00 -> 1.12, zero bounce-back!) + 1.2s Delayed HUD
+  let targetZoom = 1.12;
   let targetPanX = 0;
   let targetPanY = 0;
   let introParallaxX = 0;
@@ -937,38 +959,39 @@ function tick(now) {
 
   if (state.mode === 'entering') {
     state.enterElapsed += dt;
-    const t = Math.min(1, state.enterElapsed / 1.6);
+    const t = Math.min(1, state.enterElapsed / 1.8);
+    // Monotonic cubic ease-out: strictly smooth continuous forward glide with zero bounce-back
     const eased = 1 - Math.pow(1 - t, 3);
     state.introProgress = eased;
 
-    // Deep Z-travel push-in: dramatic forward plunge 1.03 -> 1.24 settling into rich 1.07 FOV
-    const plunge = Math.sin(Math.pow(t, 0.78) * Math.PI) * 0.19;
-    state.zoom = 1.03 + eased * 0.04 + plunge;
-    state.panX = Math.sin(t * Math.PI) * -0.018;
-    state.panY = (1 - eased) * -0.018 + Math.sin(t * Math.PI) * 0.014;
+    state.zoom = 1.00 + eased * 0.12; // smooth 1.00 -> 1.12
+    state.panX = 0;
+    state.panY = (1 - eased) * -0.012;
 
-    // Choreographed 2.5D separation tilt/parallax sweep so foreground rocks, coral, and far mist visibly split apart
-    const sepArc = Math.sin(t * Math.PI);
-    introParallaxX = Math.sin(t * Math.PI * 1.15) * 0.056;
-    introParallaxY = -sepArc * 0.032;
+    // Gentle continuous 2.5D depth separation sweep that blends seamlessly into live mouse parallax
+    const sepBell = Math.sin(t * Math.PI);
+    introParallaxX = sepBell * 0.036;
+    introParallaxY = -sepBell * 0.018;
 
-    // Delay fading in top HUD pills until 0.8s after push-in starts
-    if (state.enterElapsed >= 0.8) {
+    // Delay fading in top HUD pills until 1.2s after clicking "Step into the picture"
+    if (state.enterElapsed >= 1.2) {
       dom.body.classList.add('hud-visible');
     }
 
     if (t >= 1) {
       state.introProgress = 1;
-      state.zoom = 1.07;
+      state.zoom = 1.12;
       state.panX = 0;
       state.panY = 0;
+      state.exploreElapsed = 0;
       dom.body.classList.add('hud-visible');
       setBodyMode('explore');
     }
   } else if (state.mode === 'title') {
     state.introProgress = 0;
     dom.body.classList.remove('hud-visible');
-    state.zoom = 1.03 + Math.sin(state.time * 0.32) * 0.006;
+    dom.hudHint.classList.add('hidden');
+    state.zoom = 1.00;
     state.panX = 0;
     state.panY = -0.012;
   } else if (state.mode === 'photo') {
@@ -980,12 +1003,19 @@ function tick(now) {
     state.panX += (targetPanX - state.panX) * camLerp;
     state.panY += (targetPanY - state.panY) * camLerp;
   } else {
+    // Keep bottom hint bar hidden during opening sweep; gently show only after 4.0s of idle explore with 0 wakes
+    if (state.mode === 'explore') {
+      state.exploreElapsed += dt;
+      if (state.exploreElapsed >= 4.0 && getWokenCount() === 0 && !state.inspectActive) {
+        dom.hudHint.classList.remove('hidden');
+      }
+    }
     if (state.scanIndex >= 0 && state.scanProgress > 0.01 && state.specimens[state.scanIndex]) {
       const sp = state.specimens[state.scanIndex];
       const lean = state.scanProgress * state.scanProgress;
-      targetZoom = 1.07 + lean * 0.045;
-      targetPanX = (sp.u - 0.5) * lean * 0.032;
-      targetPanY = (sp.v - 0.5) * lean * 0.024;
+      targetZoom = 1.12 + lean * 0.04;
+      targetPanX = (sp.u - 0.5) * lean * 0.028;
+      targetPanY = (sp.v - 0.5) * lean * 0.022;
     }
     const camLerp = 1 - Math.exp(-dt * 5.8);
     state.zoom += (targetZoom - state.zoom) * camLerp;
