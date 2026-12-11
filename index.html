@@ -196,11 +196,14 @@
       z-index: 20;
       pointer-events: none;
       opacity: 0;
-      transition: opacity 0.75s var(--ease-out);
+      transform: translateY(-6px);
+      transition: opacity 0.9s var(--ease-out), transform 0.9s var(--ease-out);
     }
 
-    body.mode-explore #hud {
+    body.mode-explore.hud-visible #hud,
+    body.mode-entering.hud-visible #hud {
       opacity: 1;
+      transform: translateY(0);
     }
 
     .hud-top {
@@ -815,7 +818,18 @@
       visibility: visible;
     }
 
-    /* Sleek corner pill for clean screen recordings */
+    /* Clean Auto-Sweep: hide bottom pass dock and corner pill so only the sleek floating split-handle & tags glide edge-to-edge */
+    #pass-inspector.is-auto-sweep .pass-dock {
+      opacity: 0;
+      transform: translateX(-50%) translateY(22px);
+      pointer-events: none;
+    }
+
+    #pass-inspector.is-auto-sweep #pass-corner-pill {
+      opacity: 0;
+      pointer-events: none;
+    }
+
     #pass-corner-pill {
       position: absolute;
       top: 82px;
@@ -835,6 +849,7 @@
       text-transform: uppercase;
       color: #eef9ff;
       box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+      transition: opacity 0.35s var(--ease-out);
     }
 
     .pass-pill-dot {
@@ -950,6 +965,7 @@
       backdrop-filter: blur(20px);
       -webkit-backdrop-filter: blur(20px);
       box-shadow: 0 18px 48px rgba(0, 0, 0, 0.54);
+      transition: opacity 0.35s var(--ease-out), transform 0.35s var(--ease-out);
     }
 
     .pass-btn {

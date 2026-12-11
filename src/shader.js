@@ -92,6 +92,8 @@ uniform float uTime;
 uniform float uNight;
 uniform float uExposure;
 uniform float uIntroProgress;
+uniform float uSymphony;       // 0..1 when all 6/6 specimens awaken in harmony
+uniform float uHarmonyPulse;   // 0..1 sweeping harmonic finale wave across all 6 colors
 
 uniform float uWake[6];
 uniform vec2 uLightPos[6];
@@ -272,7 +274,9 @@ vec2 getSpecimenWakeAndPulse(vec2 uv) {
     }
     float freq = 1.18 + float(id) * 0.21;
     float phase = float(id) * 1.37;
-    pulse = 0.88 + 0.15 * sin(uTime * freq + phase) + 0.05 * sin(uTime * freq * 2.07 + phase);
+    float soloPulse = 0.88 + 0.15 * sin(uTime * freq + phase) + 0.05 * sin(uTime * freq * 2.07 + phase);
+    float unisonPulse = 0.90 + 0.22 * sin(uTime * 1.45 - float(id) * 0.35);
+    pulse = mix(soloPulse, unisonPulse, uSymphony);
     wake = w;
   } else {
     float bestWeight = 0.0;
@@ -294,7 +298,9 @@ vec2 getSpecimenWakeAndPulse(vec2 uv) {
       }
       float freq = 1.18 + float(nearestId) * 0.21;
       float phase = float(nearestId) * 1.37;
-      pulse = 0.88 + 0.15 * sin(uTime * freq + phase);
+      float soloPulse = 0.88 + 0.15 * sin(uTime * freq + phase);
+      float unisonPulse = 0.90 + 0.22 * sin(uTime * 1.45 - float(nearestId) * 0.35);
+      pulse = mix(soloPulse, unisonPulse, uSymphony);
       wake = w * bestWeight;
     }
   }
@@ -450,7 +456,9 @@ void main() {
 
     float freq = 1.18 + float(i) * 0.21;
     float phase = float(i) * 1.37;
-    float breath = 0.90 + 0.14 * sin(uTime * freq + phase);
+    float soloBreath = 0.90 + 0.14 * sin(uTime * freq + phase);
+    float unisonBreath = 0.94 + 0.22 * sin(uTime * 1.45 - float(i) * 0.35);
+    float breath = mix(soloBreath, unisonBreath, uSymphony);
 
     vec2 lightPos = uLightPos[i];
     float lightDepth = uLightDepth[i];
@@ -520,6 +528,25 @@ void main() {
     // Soft luminous pulse at the specimen center as it bursts awake
     float coreFlash = exp(-wDist * 4.5) * exp(-uWaveProgress * 4.8);
     dynamicLight += uWaveColor * coreFlash * 0.55;
+  }
+
+  // 6/6 Chain-Awakening Harmonious Pulse sweeping all 6 bioluminescent colors across the wet grotto
+  if (uHarmonyPulse > 0.001 && uHarmonyPulse < 1.0) {
+    float hFade = sin(uHarmonyPulse * 3.14159265);
+    vec2 centerD = (pomUv - vec2(0.5, 0.54)) * vec2(ASPECT, 1.0);
+    float r = length(centerD);
+    float waveFront = uHarmonyPulse * 1.55;
+    float band = exp(-pow((r - waveFront) * 6.5, 2.0));
+    // Prismatic blend across all 6 specimen colors sweeping in unison
+    vec3 prism = mix(
+      mix(uLightColor[0], uLightColor[2], smoothstep(0.15, 0.55, pomUv.x)),
+      mix(uLightColor[3], uLightColor[4], smoothstep(0.45, 0.88, pomUv.y)),
+      0.5 + 0.5 * sin(pomUv.x * 5.0 + uTime * 2.5)
+    );
+    vec3 hL = normalize(vec3(-centerD.x, centerD.y, 0.32));
+    float hSpec = pow(max(dot(N, normalize(hL + V)), 0.0), 18.0);
+    float hDiff = clamp(dot(N, hL) * 0.55 + 0.45, 0.0, 1.0);
+    dynamicLight += prism * (hDiff * 0.42 + hSpec * 0.95) * band * hFade * 1.15;
   }
 
   // Subtle interactive cursor lantern sheen across wet basalt
@@ -865,7 +892,7 @@ export class NocturneRenderer {
     this.sceneUniforms = this._collectUniforms(this.sceneProg, [
       'uHeroTex', 'uDepthTex', 'uNormalTex', 'uWaterTex', 'uEmissionTex', 'uMaskTex',
       'uResolution', 'uViewScale', 'uViewPan', 'uParallax', 'uTime', 'uNight',
-      'uExposure', 'uIntroProgress', 'uWake', 'uLightPos', 'uLightDepth',
+      'uExposure', 'uIntroProgress', 'uSymphony', 'uHarmonyPulse', 'uWake', 'uLightPos', 'uLightDepth',
       'uLightRadius', 'uLightColor', 'uScanIndex', 'uScanProgress',
       'uPointerSceneUv', 'uWaveProgress', 'uWaveOrigin', 'uWaveDepth', 'uWaveColor',
       'uRipples', 'uInspectActive', 'uSplitX', 'uInspectPass',
@@ -1044,6 +1071,8 @@ export class NocturneRenderer {
     gl.uniform1f(u.uNight, state.night);
     gl.uniform1f(u.uExposure, state.exposure);
     gl.uniform1f(u.uIntroProgress, state.introProgress);
+    gl.uniform1f(u.uSymphony, state.symphony || 0);
+    gl.uniform1f(u.uHarmonyPulse, state.harmonyPulse || 0);
 
     gl.uniform1fv(u.uWake, this.wakeFlat);
     gl.uniform2fv(u.uLightPos, this.lightPosFlat);

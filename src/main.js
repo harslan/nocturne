@@ -7,11 +7,16 @@ import {
 } from './shader.js';
 import { NocturneAudio } from './audio.js';
 
-const SCAN_DURATION = 1.3; // seconds to hold Left Mouse or E
+const SCAN_DURATION = 0.95; // crisp tactile hold duration (Left Mouse or E)
 const RETICLE_CIRCUMFERENCE = 2 * Math.PI * 44;
 
-// Choreographed Pass Inspector showcase sequence: Depth -> Normal -> 4K Emission -> Specimen Mask -> 4K Hero
-const SWEEP_SEQUENCE = [2, 3, 5, 6, 1];
+// Choreographed Auto-Sweep plan: 4K Hero -> Depth Map -> Normal Map -> 4K Emission -> returns cleanly to Live WebGL2
+const SWEEP_PLAN = [
+  { pass: 1, dur: 0.62 }, // 4K Hero Plate
+  { pass: 2, dur: 1.02 }, // Depth Map (~0.8s readable linger)
+  { pass: 3, dur: 1.05 }, // Normal Map (~0.8s readable linger)
+  { pass: 5, dur: 1.05 }, // 4K Emission (~0.8s readable linger)
+];
 
 const LOCATION_WHISPERS = [
   'Resting in the lower-left shallows',
@@ -103,7 +108,7 @@ const state = {
   enterElapsed: 0,
 
   // Camera & parallax
-  zoom: 1.18,
+  zoom: 1.03,
   panX: 0,
   panY: 0,
   photoPanX: 0,
@@ -124,6 +129,8 @@ const state = {
   wake: [0, 0, 0, 0, 0, 0],
   night: 0,
   exposure: 0,
+  symphony: 0,
+  harmonyPulse: 0,
 
   // Scan interaction
   hoveredIdx: -1,
@@ -342,13 +349,54 @@ function showDiscoveryToast(specimen, count) {
   }, 7500);
 
   if (count === 6) {
-    // Trigger serene finale water ripples across the grotto pool
-    setTimeout(() => spawnWaterRipple(0.38, 0.72, 1.0), 320);
-    setTimeout(() => spawnWaterRipple(0.56, 0.66, 0.85), 760);
-    setTimeout(() => {
-      showStatusPill('Nocturne Complete — press P to enter 4K Photo Mode', 5200);
-    }, 1600);
+    triggerChainFinale();
   }
+}
+
+function triggerChainFinale() {
+  state.harmonyPulse = 0.001;
+  // Staggered concentric harmonic pool ripples across the dark mirror water
+  setTimeout(() => spawnWaterRipple(0.32, 0.78, 1.0), 120);
+  setTimeout(() => spawnWaterRipple(0.50, 0.70, 0.95), 420);
+  setTimeout(() => spawnWaterRipple(0.68, 0.76, 0.90), 740);
+  setTimeout(() => {
+    showStatusPill('Nocturne Complete — 6 / 6 Harmonious Pulse · Press P for 4K Photo Mode', 5200);
+  }, 1200);
+}
+
+function awakenAllHarmoniously() {
+  if (state.mode !== 'explore' || !state.assetsReady) return;
+  cancelScan();
+  const remaining = [];
+  for (let i = 0; i < state.specimens.length; i++) {
+    if (!state.woken[i]) remaining.push(i);
+  }
+  if (remaining.length === 0) {
+    // Already 6/6: replay the harmonious pulse across all 6 colors!
+    audio.playWakeChord(5, 6);
+    triggerChainFinale();
+    return;
+  }
+
+  dom.hudHint.classList.add('hidden');
+  remaining.forEach((idx, step) => {
+    setTimeout(() => {
+      const sp = state.specimens[idx];
+      state.woken[idx] = true;
+      state.waveProgress = 0.0;
+      state.waveOriginU = sp.u;
+      state.waveOriginV = sp.v;
+      state.waveDepth = state.specimenDepths[idx];
+      state.waveColor = [...sp.color];
+      spawnWaterRipple(sp.u, Math.max(0.60, Math.min(0.92, sp.v)), 0.95);
+      const count = getWokenCount();
+      audio.playWakeChord(idx, count);
+      updateHudProgress();
+      if (step === remaining.length - 1) {
+        triggerChainFinale();
+      }
+    }, step * 110);
+  });
 }
 
 /* --------------------------------------------------
@@ -397,9 +445,9 @@ function toggleAutoSweep() {
   if (state.autoSweep) {
     state.autoSweepElapsed = 0;
     state.autoSweepSeqIdx = 0;
-    state.inspectPass = SWEEP_SEQUENCE[0];
+    state.inspectPass = SWEEP_PLAN[0].pass;
     state.lastNonLivePass = state.inspectPass;
-    state.splitX = 0.96;
+    state.splitX = 0.98;
   }
   updatePassInspectorUI();
 }
@@ -434,6 +482,7 @@ function setInspectPass(passId) {
 function updatePassInspectorUI() {
   const mode = PASS_MODES[state.inspectPass] || PASS_MODES[0];
   dom.passInspector.classList.toggle('active', state.inspectActive);
+  dom.passInspector.classList.toggle('is-auto-sweep', state.inspectActive && state.autoSweep);
   dom.btnPasses.classList.toggle('active', state.inspectActive);
 
   if (state.inspectPass === 0) {
@@ -837,6 +886,12 @@ window.addEventListener('keydown', (e) => {
     return;
   }
 
+  // Pressing '6' in explore mode triggers the 6/6 Chain-Awakening Harmonious Pulse!
+  if (key === '6' && state.mode === 'explore' && !state.inspectActive) {
+    awakenAllHarmoniously();
+    return;
+  }
+
   if (state.inspectActive && state.mode === 'explore') {
     if (key >= '1' && key <= '7') {
       state.autoSweep = false;
@@ -873,32 +928,49 @@ function tick(now) {
   lastTs = now;
   state.time += dt;
 
-  // 1. Camera Intro, Focus Lean during Scan, and Photo Mode Framing
-  let targetZoom = 1.06;
+  // 1. Dramatic "Step into the picture" 1.6s Push-In + Delayed HUD + Focus Lean + Photo Framing
+  let targetZoom = 1.07;
   let targetPanX = 0;
   let targetPanY = 0;
+  let introParallaxX = 0;
+  let introParallaxY = 0;
 
   if (state.mode === 'entering') {
     state.enterElapsed += dt;
-    const t = Math.min(1, state.enterElapsed / 1.85);
+    const t = Math.min(1, state.enterElapsed / 1.6);
     const eased = 1 - Math.pow(1 - t, 3);
     state.introProgress = eased;
-    const pushArc = Math.sin(t * Math.PI) * 0.045;
-    state.zoom = 1.18 - eased * 0.12 + pushArc;
-    state.panX = 0;
-    state.panY = (1 - eased) * -0.015;
+
+    // Deep Z-travel push-in: dramatic forward plunge 1.03 -> 1.24 settling into rich 1.07 FOV
+    const plunge = Math.sin(Math.pow(t, 0.78) * Math.PI) * 0.19;
+    state.zoom = 1.03 + eased * 0.04 + plunge;
+    state.panX = Math.sin(t * Math.PI) * -0.018;
+    state.panY = (1 - eased) * -0.018 + Math.sin(t * Math.PI) * 0.014;
+
+    // Choreographed 2.5D separation tilt/parallax sweep so foreground rocks, coral, and far mist visibly split apart
+    const sepArc = Math.sin(t * Math.PI);
+    introParallaxX = Math.sin(t * Math.PI * 1.15) * 0.056;
+    introParallaxY = -sepArc * 0.032;
+
+    // Delay fading in top HUD pills until 0.8s after push-in starts
+    if (state.enterElapsed >= 0.8) {
+      dom.body.classList.add('hud-visible');
+    }
 
     if (t >= 1) {
       state.introProgress = 1;
-      state.zoom = 1.06;
+      state.zoom = 1.07;
+      state.panX = 0;
       state.panY = 0;
+      dom.body.classList.add('hud-visible');
       setBodyMode('explore');
     }
   } else if (state.mode === 'title') {
     state.introProgress = 0;
-    state.zoom = 1.18 + Math.sin(state.time * 0.35) * 0.01;
+    dom.body.classList.remove('hud-visible');
+    state.zoom = 1.03 + Math.sin(state.time * 0.32) * 0.006;
     state.panX = 0;
-    state.panY = -0.015;
+    state.panY = -0.012;
   } else if (state.mode === 'photo') {
     targetZoom = lensMmToZoom(state.photoLensMm);
     targetPanX = state.photoPanX;
@@ -908,15 +980,14 @@ function tick(now) {
     state.panX += (targetPanX - state.panX) * camLerp;
     state.panY += (targetPanY - state.panY) * camLerp;
   } else {
-    // Explore / Journal: subtle magnetic camera focus lean while scanning a specimen!
     if (state.scanIndex >= 0 && state.scanProgress > 0.01 && state.specimens[state.scanIndex]) {
       const sp = state.specimens[state.scanIndex];
       const lean = state.scanProgress * state.scanProgress;
-      targetZoom = 1.06 + lean * 0.042;
+      targetZoom = 1.07 + lean * 0.045;
       targetPanX = (sp.u - 0.5) * lean * 0.032;
       targetPanY = (sp.v - 0.5) * lean * 0.024;
     }
-    const camLerp = 1 - Math.exp(-dt * 5.5);
+    const camLerp = 1 - Math.exp(-dt * 5.8);
     state.zoom += (targetZoom - state.zoom) * camLerp;
     state.panX += (targetPanX - state.panX) * camLerp;
     state.panY += (targetPanY - state.panY) * camLerp;
@@ -926,15 +997,15 @@ function tick(now) {
   let targetPx = 0;
   let targetPy = 0;
   if (state.mode === 'title') {
-    targetPx = Math.sin(state.time * 0.28) * 0.014;
-    targetPy = Math.cos(state.time * 0.22) * 0.009;
+    targetPx = Math.sin(state.time * 0.28) * 0.012;
+    targetPy = Math.cos(state.time * 0.22) * 0.008;
   } else if (state.mode === 'entering') {
-    targetPx = (state.pointerNormX - 0.5) * 0.032 * state.introProgress;
-    targetPy = (state.pointerNormY - 0.5) * 0.024 * state.introProgress;
+    targetPx = introParallaxX + (state.pointerNormX - 0.5) * 0.028 * state.introProgress;
+    targetPy = introParallaxY + (state.pointerNormY - 0.5) * 0.020 * state.introProgress;
   } else {
-    const strength = state.mode === 'photo' ? 0.045 : 0.056;
+    const strength = state.mode === 'photo' ? 0.046 : 0.062;
     targetPx = (state.pointerNormX - 0.5) * strength;
-    targetPy = (state.pointerNormY - 0.5) * (strength * 0.72);
+    targetPy = (state.pointerNormY - 0.5) * (strength * 0.74);
   }
 
   const damp = 1 - Math.exp(-dt * 5.2);
@@ -965,6 +1036,14 @@ function tick(now) {
   if (state.waveProgress >= 0) {
     state.waveProgress += dt / 1.55;
     if (state.waveProgress >= 1.0) state.waveProgress = -1;
+  }
+
+  // 6/6 Chain-Awakening Harmonious Pulse & Symphony unison breathing
+  const targetSymphony = getWokenCount() >= 6 ? 1.0 : 0.0;
+  state.symphony += (targetSymphony - state.symphony) * (1 - Math.exp(-dt * 2.2));
+  if (state.harmonyPulse > 0) {
+    state.harmonyPulse += dt / 2.2;
+    if (state.harmonyPulse >= 1.0) state.harmonyPulse = 0;
   }
 
   const naturalNight = wakeSum / 6;
@@ -1074,20 +1153,34 @@ function tick(now) {
     });
   }
 
-  // 6. Choreographed Pass Inspector Showcase Auto-Sweep (peels cleanly across Depth -> Normal -> Emission -> Mask -> Hero)
+  // 6. Clean Auto-Sweep Mode: smooth glide + readable linger on 4K Hero -> Depth -> Normal -> 4K Emission -> Live WebGL2
   if (state.inspectActive && state.autoSweep) {
-    const cycleDur = 0.64; // crisp 3.2s showcase sweep across all 5 passes
+    const seg = SWEEP_PLAN[state.autoSweepSeqIdx] || SWEEP_PLAN[0];
     state.autoSweepElapsed += dt;
-    if (state.autoSweepElapsed >= cycleDur) {
-      state.autoSweepElapsed -= cycleDur;
-      state.autoSweepSeqIdx = (state.autoSweepSeqIdx + 1) % SWEEP_SEQUENCE.length;
-      state.inspectPass = SWEEP_SEQUENCE[state.autoSweepSeqIdx];
+    if (state.autoSweepElapsed >= seg.dur) {
+      state.autoSweepElapsed -= seg.dur;
+      state.autoSweepSeqIdx = (state.autoSweepSeqIdx + 1) % SWEEP_PLAN.length;
+      state.inspectPass = SWEEP_PLAN[state.autoSweepSeqIdx].pass;
       state.lastNonLivePass = state.inspectPass;
       updatePassInspectorUI();
     }
-    // Smooth cosine peel from right (0.96) -> left (0.08) -> right (0.96)
-    const phase = (state.autoSweepElapsed / cycleDur) * Math.PI * 2;
-    state.splitX = 0.52 + 0.44 * Math.cos(phase);
+    const activeSeg = SWEEP_PLAN[state.autoSweepSeqIdx];
+    const u = Math.min(1, state.autoSweepElapsed / activeSeg.dur);
+    // Smooth dwell curve: peel right->left (0..0.22), linger clearly across wide frame (0.22..0.78), peel left->right (0.78..1.0)
+    let x;
+    if (u < 0.22) {
+      const k = u / 0.22;
+      const easeOut = 1 - Math.pow(1 - k, 3);
+      x = 0.98 - easeOut * 0.84; // 0.98 -> 0.14
+    } else if (u < 0.78) {
+      const k = (u - 0.22) / 0.56;
+      x = 0.14 + k * 0.12; // slow cinematic drift 0.14 -> 0.26 while viewer reads the pass
+    } else {
+      const k = (u - 0.78) / 0.22;
+      const easeInOut = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+      x = 0.26 + easeInOut * 0.72; // 0.26 -> 0.98
+    }
+    state.splitX = x;
     dom.splitLine.style.left = `${(state.splitX * 100).toFixed(2)}%`;
     dom.splitLine.setAttribute('aria-valuenow', String(Math.round(state.splitX * 100)));
   }

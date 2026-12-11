@@ -16,7 +16,7 @@ const WIDTH = 1920;
 const HEIGHT = 1080;
 const FPS = 60;
 const DT_MS = 1000 / FPS;
-const TOTAL_FRAMES = 840; // Exact 14.00 seconds at 60.000fps
+const TOTAL_FRAMES = 960; // Exact 16.000 seconds at 60.000fps
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -71,47 +71,63 @@ function lerp(a, b, t) {
   return a + (b - a) * t;
 }
 
-// Evaluate smooth human-like cursor position at any exact virtual timestamp (seconds)
+// Kinetic 16-second cursor choreography (exact 1920x1080 coordinates)
 function computePointerAt(sec, targets) {
   const { enter, nightStart, nightEnd, save } = targets;
 
-  // Ordered choreography segments: [t0, t1, x0, y0, x1, y1]
+  // 0:01.45 - 0:02.60: smooth wide figure-eight parallax sweep across the grotto!
+  if (sec >= 1.45 && sec <= 2.60) {
+    const u = (sec - 1.45) / (2.60 - 1.45);
+    const blendIn = easeInOutCubic(Math.min(1, u / 0.22));
+    const blendOut = easeInOutCubic(Math.min(1, (1 - u) / 0.22));
+    const theta = u * Math.PI * 2;
+    const fx = 960 + Math.sin(theta) * 560;
+    const fy = 490 + Math.sin(theta * 2) * 185;
+    if (u < 0.22) {
+      return { x: lerp(enter.x, fx, blendIn), y: lerp(enter.y, fy, blendIn) };
+    }
+    if (u > 0.78) {
+      return { x: lerp(1070, fx, blendOut), y: lerp(785, fy, blendOut) };
+    }
+    return { x: fx, y: fy };
+  }
+
   const segs = [
-    // 0:00.0 - 0:00.9: rest subtly near bottom-left
-    [0.00, 0.90, 520, 860, 500, 855],
-    // 0:00.9 - 0:01.48: glide onto "Step into the picture"
-    [0.90, 1.48, 500, 855, enter.x, enter.y],
-    // 0:01.48 - 0:01.80: hold over Enter button (clicked at 1.60s)
-    [1.48, 1.80, enter.x, enter.y, enter.x, enter.y],
-    // 0:01.80 - 0:02.45: wide parallax sweep across left arch -> upper-right arch
-    [1.80, 2.45, enter.x, enter.y, 1290, 390],
-    // 0:02.45 - 0:03.00: glide down to mirror pool spot 1 (click ripple at 3.02s)
-    [2.45, 3.00, 1290, 390, 1070, 780],
-    [3.00, 3.12, 1070, 780, 1070, 780],
-    // 0:03.12 - 0:03.52: glide to mirror pool spot 2 (click ripple at 3.55s)
-    [3.12, 3.52, 1070, 780, 855, 865],
-    [3.52, 3.65, 855, 865, 855, 865],
-    // 0:03.65 - 0:04.10: glide onto Specimen 3 (Crystalline Coral-Spire, u=0.3952, v=0.6188)
-    [3.65, 4.10, 855, 865, 758, 668],
-    // 0:04.10 - 0:05.75: hold to wake Specimen 3 (1.35s hold: 4.15 -> 5.55)
-    [4.10, 5.75, 758, 668, 758, 668],
-    // 0:05.75 - 0:06.25: glide onto Specimen 1 (Glass-Jellyfish, u=0.2454, v=0.8410)
-    [5.75, 6.25, 758, 668, 471, 908],
-    // 0:06.25 - 0:07.95: hold to wake Specimen 1 (1.35s hold: 6.30 -> 7.70)
-    [6.25, 7.95, 471, 908, 471, 908],
-    // 0:07.95 - 0:11.20: gentle parallax breath during Live Pass Inspector Auto-Sweep
-    [7.95, 9.60, 471, 908, 1060, 480],
-    [9.60, 11.20, 1060, 480, 880, 520],
-    // 0:11.20 - 0:11.65: Photo Mode opened at 11.25s -> glide onto Dusk-to-Night slider
-    [11.20, 11.65, 880, 520, nightStart.x, nightStart.y],
-    // 0:11.65 - 0:12.45: drag Dusk-to-Night smoothly to 92%
-    [11.65, 12.45, nightStart.x, nightStart.y, nightEnd.x, nightEnd.y],
-    // 0:12.45 - 0:12.68: move onto canvas to pan slightly for dramatic final composition
-    [12.45, 12.68, nightEnd.x, nightEnd.y, 1010, 540],
-    [12.68, 13.05, 1010, 540, 915, 500],
-    // 0:13.05 - 0:13.35: glide onto Save 4K Photo button (clicked at 13.38s)
-    [13.05, 13.35, 915, 500, save.x, save.y],
-    [13.35, 14.20, save.x, save.y, save.x, save.y],
+    // 0:00.0 - 0:00.70: hold cleanly on 4K Title Screen
+    [0.00, 0.70, 520, 865, 505, 860],
+    // 0:00.70 - 0:01.18: glide onto "Step into the picture" (clicked at 1.24s)
+    [0.70, 1.18, 505, 860, enter.x, enter.y],
+    [1.18, 1.45, enter.x, enter.y, enter.x, enter.y],
+    // (1.45 - 2.60 handled by smooth figure-eight sweep above!)
+    // 0:02.60 - 0:02.72: click ripple 1 at (1070, 785) at 2.65s
+    [2.60, 2.72, 1070, 785, 1070, 785],
+    // 0:02.72 - 0:03.00: glide to ripple 2 at (855, 865) (clicked at 3.04s)
+    [2.72, 3.00, 1070, 785, 855, 865],
+    [3.00, 3.10, 855, 865, 855, 865],
+    // 0:03.10 - 0:03.32: glide onto Specimen 3 (Coral-Spire, violet) -> hold 3.35..4.34 (0.99s)
+    [3.10, 3.32, 855, 865, 745, 677],
+    [3.32, 4.38, 745, 677, 745, 677],
+    // 0:04.38 - 0:04.62: glide onto Specimen 1 (Glass-Jellyfish, cyan) -> hold 4.65..5.64 (0.99s)
+    [4.38, 4.62, 745, 677, 437, 934],
+    [4.62, 5.68, 437, 934, 437, 934],
+    // 0:05.68 - 0:05.98: glide onto Specimen 5 (Nautilus-Anemone, coral-orange) -> hold 6.01..7.00 (0.99s)
+    [5.68, 5.98, 437, 934, 1587, 831],
+    [5.98, 7.04, 1587, 831, 1587, 831],
+    // 0:07.04 - 0:07.34: glide onto Specimen 4 (Hanging Dew-Orchids, emerald) -> hold 7.37..8.36 (0.99s)
+    [7.04, 7.34, 1587, 831, 1275, 180],
+    [7.34, 8.42, 1275, 180, 1275, 180],
+    // 0:08.42 - 0:09.20: chain-awaken remaining amber Lantern-Ferns + aqua Spore-Lotus (6/6 Harmonious Pulse!)
+    [8.42, 9.20, 1275, 180, 960, 500],
+    // 0:09.20 - 0:13.00: subtle parallax drift during Clean Auto-Sweep (Hero -> Depth -> Normal -> 4K Emission -> Live)
+    [9.20, 11.10, 960, 500, 1080, 460],
+    [11.10, 13.00, 1080, 460, 900, 520],
+    // 0:13.00 - 0:13.42: Photo Mode opens at 13.02s (0% Dusk) -> glide to 0% Dusk-to-Night thumb
+    [13.00, 13.42, 900, 520, nightStart.x, nightStart.y],
+    // 0:13.42 - 0:14.78: live drag Dusk to Night smoothly 0% -> 95% (twilight -> glowing starlit midnight!)
+    [13.42, 14.78, nightStart.x, nightStart.y, nightEnd.x, nightEnd.y],
+    // 0:14.78 - 0:15.16: glide onto Save 4K Photo button (clicked at 15.20s)
+    [14.78, 15.16, nightEnd.x, nightEnd.y, save.x, save.y],
+    [15.16, 16.20, save.x, save.y, save.x, save.y],
   ];
 
   for (const [t0, t1, x0, y0, x1, y1] of segs) {
@@ -178,7 +194,7 @@ async function main() {
       consoleErrors.push(String(err));
     });
 
-    // Inject deterministic virtual clock + subtle cinematic recording cursor (active only when started)
+    // Inject deterministic 60.000fps virtual clock + subtle cinematic recording cursor
     await page.addInitScript(() => {
       const realPerfNow = performance.now.bind(performance);
       const realRaf = window.requestAnimationFrame.bind(window);
@@ -230,12 +246,9 @@ async function main() {
       window.__stepFrame = (dtMs) => {
         virtNow += dtMs;
 
-        // Fire due virtual timeouts
         const due = [];
         for (const [id, item] of timerQueue.entries()) {
-          if (item.at <= virtNow) {
-            due.push([id, item.fn]);
-          }
+          if (item.at <= virtNow) due.push([id, item.fn]);
         }
         for (const [id, fn] of due) {
           timerQueue.delete(id);
@@ -246,7 +259,6 @@ async function main() {
           }
         }
 
-        // Advance CSS transitions & keyframe animations in exact lockstep with virtual clock
         for (const anim of document.getAnimations()) {
           try {
             if (anim.playState === 'running') anim.pause();
@@ -255,11 +267,10 @@ async function main() {
               anim.currentTime = cur + dtMs;
             }
           } catch {
-            // ignore finished/non-numeric timelines
+            // ignore non-numeric timelines
           }
         }
 
-        // Run one exact animation frame of the WebGL2 render loop
         const current = rafQueue;
         rafQueue = new Map();
         for (const cb of current.values()) {
@@ -267,7 +278,7 @@ async function main() {
         }
       };
 
-      // Subtle luminous recording cursor overlay
+      // Subtle luminous recording cursor (hidden automatically during Clean Auto-Sweep)
       window.addEventListener('DOMContentLoaded', () => {
         const cur = document.createElement('div');
         cur.id = '__rec-cursor';
@@ -284,8 +295,12 @@ async function main() {
           transform: translate(-50%, -50%) scale(1);
           pointer-events: none;
           z-index: 99999;
+          opacity: 1;
         `;
         document.body.appendChild(cur);
+        window.__setCursorVisible = (v) => {
+          cur.style.opacity = v ? '1' : '0';
+        };
         window.addEventListener('pointermove', (e) => {
           cur.style.left = `${e.clientX}px`;
           cur.style.top = `${e.clientY}px`;
@@ -303,14 +318,12 @@ async function main() {
 
     await page.goto(url, { waitUntil: 'networkidle' });
 
-    // Wait for all 4K WebP + lossless PNG plates to finish uploading to WebGL2
     await page.waitForFunction(() => {
       const status = document.getElementById('load-status');
       const btn = document.getElementById('btn-enter');
       return btn && !btn.disabled && status && getComputedStyle(status).opacity === '0';
     }, { timeout: 30000 });
 
-    // Measure UI element target positions before switching to virtual clock
     const enterBox = await page.locator('#btn-enter').boundingBox();
     const nightBox = await page.locator('#slider-night').boundingBox();
     const saveBox = await page.locator('#btn-save-4k').boundingBox();
@@ -318,16 +331,15 @@ async function main() {
     const targets = {
       enter: { x: enterBox.x + enterBox.width * 0.5, y: enterBox.y + enterBox.height * 0.5 },
       // .photo-dock translates -14px up into final resting position when Photo Mode opens
-      nightStart: { x: nightBox.x + nightBox.width * 0.34, y: nightBox.y + nightBox.height * 0.5 - 14 },
-      nightEnd: { x: nightBox.x + nightBox.width * 0.92, y: nightBox.y + nightBox.height * 0.5 - 14 },
+      nightStart: { x: nightBox.x + nightBox.width * 0.02, y: nightBox.y + nightBox.height * 0.5 - 14 },
+      nightEnd: { x: nightBox.x + nightBox.width * 0.95, y: nightBox.y + nightBox.height * 0.5 - 14 },
       save: { x: saveBox.x + saveBox.width * 0.5, y: saveBox.y + saveBox.height * 0.5 - 14 },
     };
 
-    // Wait 1 real animation frame to ensure initial render is on screen, then lock virtual clock!
     await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
     await page.evaluate(() => window.__startVirtualClock());
 
-    // Spawn FFmpeg stdin image pipe -> crisp 1920x1080 60fps H.264 CRF 17 strict yuv420p BT.709 +faststart
+    // Pipe exact 60.000fps MJPEG frames directly to FFmpeg -> crisp 1920x1080 H.264 CRF 17 strict yuv420p +faststart
     const ffmpeg = spawn('ffmpeg', [
       '-y',
       '-f', 'image2pipe',
@@ -361,72 +373,103 @@ async function main() {
 
     const cdp = await context.newCDPSession(page);
 
-    // Discrete choreography actions keyed by exact frame index (60fps)
     const actions = new Map([
-      [Math.round(1.60 * FPS), async () => {
+      // 0:01.24 Click "Step into the picture" -> deep 1.6s 2.5D push-in + delayed HUD
+      [Math.round(1.24 * FPS), async () => {
         await page.mouse.click(targets.enter.x, targets.enter.y);
-        console.log('[record] 01.60s Clicked "Step into the picture"');
+        console.log('[record] 01.24s Clicked "Step into the picture"');
       }],
-      [Math.round(3.02 * FPS), async () => {
-        await page.mouse.click(1070, 780);
-        console.log('[record] 03.02s Water ripple 1');
+      // 0:02.65 & 0:03.04 Overlapping mirror pool ripples
+      [Math.round(2.65 * FPS), async () => {
+        await page.mouse.click(1070, 785);
+        console.log('[record] 02.65s Mirror pool ripple 1');
       }],
-      [Math.round(3.55 * FPS), async () => {
+      [Math.round(3.04 * FPS), async () => {
         await page.mouse.click(855, 865);
-        console.log('[record] 03.55s Water ripple 2');
+        console.log('[record] 03.04s Mirror pool ripple 2');
       }],
-      [Math.round(4.15 * FPS), async () => {
+      // 0:03.35 - 0:04.34 Wake Specimen 3 (Coral-Spire, violet)
+      [Math.round(3.35 * FPS), async () => {
         await page.mouse.down();
-        console.log('[record] 04.15s Hold Specimen 3 (Coral-Spire)');
+        console.log('[record] 03.35s Hold Specimen 3 (Coral-Spire)');
       }],
-      [Math.round(5.58 * FPS), async () => {
+      [Math.round(4.36 * FPS), async () => {
         await page.mouse.up();
-        console.log('[record] 05.58s Awakened Specimen 3');
+        console.log('[record] 04.36s Awakened Specimen 3 (Violet)');
       }],
-      [Math.round(6.30 * FPS), async () => {
+      // 0:04.65 - 0:05.64 Wake Specimen 1 (Glass-Jellyfish, cyan)
+      [Math.round(4.65 * FPS), async () => {
         await page.mouse.down();
-        console.log('[record] 06.30s Hold Specimen 1 (Glass-Jellyfish)');
+        console.log('[record] 04.65s Hold Specimen 1 (Glass-Jellyfish)');
       }],
-      [Math.round(7.73 * FPS), async () => {
+      [Math.round(5.66 * FPS), async () => {
         await page.mouse.up();
-        console.log('[record] 07.73s Awakened Specimen 1');
+        console.log('[record] 05.66s Awakened Specimen 1 (Cyan)');
       }],
-      [Math.round(8.00 * FPS), async () => {
+      // 0:06.01 - 0:07.00 Wake Specimen 5 (Nautilus-Anemone, coral-orange)
+      [Math.round(6.01 * FPS), async () => {
+        await page.mouse.down();
+        console.log('[record] 06.01s Hold Specimen 5 (Nautilus-Anemone)');
+      }],
+      [Math.round(7.02 * FPS), async () => {
+        await page.mouse.up();
+        console.log('[record] 07.02s Awakened Specimen 5 (Coral-Orange)');
+      }],
+      // 0:07.37 - 0:08.36 Wake Specimen 4 (Hanging Dew-Orchids, emerald)
+      [Math.round(7.37 * FPS), async () => {
+        await page.mouse.down();
+        console.log('[record] 07.37s Hold Specimen 4 (Dew-Orchids)');
+      }],
+      [Math.round(8.38 * FPS), async () => {
+        await page.mouse.up();
+        console.log('[record] 08.38s Awakened Specimen 4 (Emerald)');
+      }],
+      // 0:08.46 Chain-Awakening Finale ('6'): Lantern-Ferns (amber) + Spore-Lotus (aqua) + 6/6 Harmonious Pulse!
+      [Math.round(8.46 * FPS), async () => {
+        await page.keyboard.press('6');
+        console.log('[record] 08.46s Triggered 6/6 Chain-Awakening Harmonious Pulse');
+      }],
+      // 0:09.20 Clean Pass Inspector Wipe (Tab + Space -> dock hidden, lingers on Depth, Normal, 4K Emission)
+      [Math.round(9.20 * FPS), async () => {
         await page.keyboard.press('Tab');
         await page.keyboard.press('Space');
-        console.log('[record] 08.00s Pass Inspector Auto-Sweep started');
+        await page.evaluate(() => window.__setCursorVisible(false));
+        console.log('[record] 09.20s Started Clean Auto-Sweep (Hero -> Depth -> Normal -> 4K Emission)');
       }],
-      [Math.round(11.20 * FPS), async () => {
+      // 0:12.96 Exit Pass Inspector back to Live WebGL2
+      [Math.round(12.96 * FPS), async () => {
         await page.keyboard.press('Tab');
-        console.log('[record] 11.20s Pass Inspector closed -> Live WebGL2');
+        await page.evaluate(() => window.__setCursorVisible(true));
+        console.log('[record] 12.96s Returned cleanly to Live WebGL2');
       }],
-      [Math.round(11.25 * FPS), async () => {
+      // 0:13.02 Enter Photo Mode starting cleanly at 0% Dusk so viewer sees full 0% -> 95% Midnight shift live!
+      [Math.round(13.02 * FPS), async () => {
         await page.keyboard.press('p');
-        console.log('[record] 11.25s Entered 4K Photo Mode');
+        await page.evaluate(() => {
+          const slider = document.getElementById('slider-night');
+          slider.value = '0';
+          slider.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+        console.log('[record] 13.02s Entered Photo Mode (initialized at 0% Dusk)');
       }],
-      [Math.round(11.66 * FPS), async () => {
+      // 0:13.43 -> 0:14.78 Drag Dusk to Night slider live from 0% -> 95%
+      [Math.round(13.43 * FPS), async () => {
         await page.mouse.down();
       }],
-      [Math.round(12.46 * FPS), async () => {
+      [Math.round(14.78 * FPS), async () => {
         await page.mouse.up();
-        console.log('[record] 12.46s Dusk to Night dragged to 92%');
+        console.log('[record] 14.78s Live Dusk 0% -> 95% Midnight transformation complete');
       }],
-      [Math.round(12.69 * FPS), async () => {
-        await page.mouse.down();
-      }],
-      [Math.round(13.06 * FPS), async () => {
-        await page.mouse.up();
-        console.log('[record] 13.06s Final Photo Mode pan framed');
-      }],
-      [Math.round(13.38 * FPS), async () => {
+      // 0:15.20 Click Save 4K Photo
+      [Math.round(15.20 * FPS), async () => {
         const dl = page.waitForEvent('download', { timeout: 10000 }).catch(() => null);
         await page.mouse.click(targets.save.x, targets.save.y);
         await dl;
-        console.log('[record] 13.38s Clicked Save 4K Photo (3840x2160 rendered)');
+        console.log('[record] 15.20s Clicked Save 4K Photo (3840x2160 rendered)');
       }],
     ]);
 
-    console.log(`[record] Rendering ${TOTAL_FRAMES} exact 60.000fps frames (14.00s) at ${WIDTH}x${HEIGHT}...`);
+    console.log(`[record] Rendering ${TOTAL_FRAMES} exact 60.000fps frames (16.00s) at ${WIDTH}x${HEIGHT}...`);
     const wallStart = performance.now();
 
     for (let f = 0; f < TOTAL_FRAMES; f++) {
@@ -439,10 +482,8 @@ async function main() {
         await action();
       }
 
-      // Step virtual clock + CSS animations + WebGL2 by exact 16.6667ms
       await page.evaluate((dt) => window.__stepFrame(dt), DT_MS);
 
-      // Capture full-res 1920x1080 JPEG frame via CDP (zero disk I/O, piped straight to FFmpeg)
       const shot = await cdp.send('Page.captureScreenshot', {
         format: 'jpeg',
         quality: 96,
